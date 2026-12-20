@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: worker-app
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/scheduler}
+    username: ${DB_USERNAME:scheduler}
+    password: ${DB_PASSWORD:scheduler}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:scheduler}
+    password: ${RABBITMQ_PASSWORD:scheduler}
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,rabbit
+  metrics:
+    tags:
+      application: ${spring.application.name}

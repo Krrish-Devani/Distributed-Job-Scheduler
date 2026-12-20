@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  # DNS service discovery returns one target per replica of each service.
+  - job_name: scheduler
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - names: ["scheduler"]
+        type: A
+        port: 8080
+
+  - job_name: worker
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - names: ["worker"]
+        type: A
+        port: 8080
