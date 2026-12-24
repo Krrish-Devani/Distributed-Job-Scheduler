@@ -1,0 +1,62 @@
+package com.krrish.scheduler.controller;
+
+import com.krrish.scheduler.dto.CreateJobRequest;
+import com.krrish.scheduler.dto.JobResponse;
+import com.krrish.scheduler.dto.PageResponse;
+import com.krrish.scheduler.service.JobService;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+/**
+ * HTTP entry point for jobs. It only translates HTTP to service calls and back; business rules live
+ * in {@link JobService} and error responses live in {@code GlobalExceptionHandler}.
+ */
+@RestController
+@RequestMapping("/api/v1/jobs")
+public class JobController {
+
+  private static final String DEFAULT_PAGE = "0";
+  private static final String DEFAULT_PAGE_SIZE = "20";
+
+  private final JobService jobService;
+
+  public JobController(JobService jobService) {
+    this.jobService = jobService;
+  }
+
+  /** 201 with a Location header pointing at the new job. */
+  @PostMapping
+  public ResponseEntity<JobResponse> create(@Valid @RequestBody CreateJobRequest request) {
+    JobResponse created = jobService.create(request);
+    URI location =
+        ServletUriComponentsBuilder.fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(created.id())
+            .toUri();
+    return ResponseEntity.created(location).body(created);
+  }
+
+  @GetMapping("/{id}")
+  public JobResponse get(@PathVariable UUID id) {
+    return jobService.get(id);
+  }
+
+  /** Newest first. The service caps {@code size} at its maximum page size. */
+  @GetMapping
+  public PageResponse<JobResponse> list(
+      @RequestParam(required = false) Boolean enabled,
+      @RequestParam(defaultValue = DEFAULT_PAGE) int page,
+      @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+    return jobService.list(enabled, page, size);
+  }
+}
