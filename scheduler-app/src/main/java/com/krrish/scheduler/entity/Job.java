@@ -7,16 +7,25 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
-/** WHAT to run: the definition of a job. When it runs is described by {@link Schedule}. */
+/**
+ * WHAT to run: the definition of a job. When it runs is described by {@link Schedule}.
+ *
+ * <p>Deleting a job is a soft delete: the row stays (its run history points at it) and {@code
+ * deleted_at} is set. The restriction below hides such rows from every query on this entity, so the
+ * rest of the code never has to remember to filter them out.
+ */
 @Entity
 @Table(name = "jobs")
+@SQLRestriction("deleted_at IS NULL")
 public class Job extends AuditedEntity {
 
   /** Same limits as the CHECK constraints in the database. */
@@ -46,6 +55,9 @@ public class Job extends AuditedEntity {
 
   @Column(name = "timeout_seconds", nullable = false)
   private int timeoutSeconds;
+
+  @Column(name = "deleted_at", columnDefinition = "timestamptz")
+  private Instant deletedAt;
 
   /** Optimistic locking: a save fails if someone else changed the row since it was loaded. */
   @Version
@@ -81,6 +93,15 @@ public class Job extends AuditedEntity {
 
   public void resume() {
     this.enabled = true;
+  }
+
+  /** Soft delete: hides the job everywhere and makes sure it is never scheduled again. */
+  public void markDeleted(Instant at) {
+    if (at == null) {
+      throw new IllegalArgumentException("at must not be null");
+    }
+    this.deletedAt = at;
+    this.enabled = false;
   }
 
   private void apply(
@@ -137,6 +158,10 @@ public class Job extends AuditedEntity {
 
   public int getTimeoutSeconds() {
     return timeoutSeconds;
+  }
+
+  public Instant getDeletedAt() {
+    return deletedAt;
   }
 
   public Long getVersion() {

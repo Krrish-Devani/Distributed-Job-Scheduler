@@ -3,14 +3,17 @@ package com.krrish.scheduler.controller;
 import com.krrish.scheduler.dto.CreateJobRequest;
 import com.krrish.scheduler.dto.JobResponse;
 import com.krrish.scheduler.dto.PageResponse;
+import com.krrish.scheduler.dto.UpdateJobRequest;
 import com.krrish.scheduler.service.JobService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -58,5 +61,30 @@ public class JobController {
       @RequestParam(defaultValue = DEFAULT_PAGE) int page,
       @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
     return jobService.list(enabled, page, size);
+  }
+
+  /** Replaces the job definition. 409 if {@code version} is no longer the current one. */
+  @PutMapping("/{id}")
+  public JobResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateJobRequest request) {
+    return jobService.update(id, request);
+  }
+
+  @PostMapping("/{id}/pause")
+  public JobResponse pause(@PathVariable UUID id) {
+    return jobService.pause(id);
+  }
+
+  @PostMapping("/{id}/resume")
+  public JobResponse resume(@PathVariable UUID id) {
+    return jobService.resume(id);
+  }
+
+  /**
+   * Soft delete: 204 on success, run history is kept. 404 if the job is unknown or already deleted.
+   */
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    jobService.delete(id);
+    return ResponseEntity.noContent().build();
   }
 }

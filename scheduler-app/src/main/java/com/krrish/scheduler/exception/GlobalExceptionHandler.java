@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,6 +28,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+  private static final String VERSION_CONFLICT = "Version conflict";
+
   /** One field that failed validation. */
   public record FieldViolation(String field, String message) {}
 
@@ -43,6 +46,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidScheduleException.class)
   public ResponseEntity<ProblemDetail> handleInvalidSchedule(InvalidScheduleException ex) {
     return problem(HttpStatus.BAD_REQUEST, "Invalid schedule", ex.getMessage());
+  }
+
+  @ExceptionHandler(StaleJobVersionException.class)
+  public ResponseEntity<ProblemDetail> handleStaleVersion(StaleJobVersionException ex) {
+    return problem(HttpStatus.CONFLICT, VERSION_CONFLICT, ex.getMessage());
+  }
+
+  /** A lost race that only the database could see, for example two saves in the same instant. */
+  @ExceptionHandler(OptimisticLockingFailureException.class)
+  public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException ex) {
+    return problem(
+        HttpStatus.CONFLICT,
+        VERSION_CONFLICT,
+        "The job was changed by someone else; reload it and try again");
   }
 
   /** Last line of defence. The client gets a generic message; the real cause goes to the log. */
