@@ -7,7 +7,7 @@ dead-letter queue.
 **Stack:** Java 21, Spring Boot 3.5, PostgreSQL, RabbitMQ, React, Docker, Prometheus, Grafana.
 
 **Status:** Phase 0 (foundation) done. Phase 1 (data model and job API) in progress: jobs can be
-created, listed, updated, paused, resumed and deleted over REST. Scheduling and execution arrive
+created, listed, updated, paused, resumed and deleted over REST, with generated API docs. Scheduling and execution arrive
 in the next phases.
 
 ## Layout
@@ -40,6 +40,8 @@ docker compose -f ops/docker-compose.yml up --build --scale worker=10
 | What | URL |
 | --- | --- |
 | Scheduler API (load balanced) | http://localhost:8080/api/v1/jobs (health: /actuator/health) |
+| API docs (Swagger UI) | http://localhost:8080/swagger-ui.html |
+| OpenAPI spec (JSON) | http://localhost:8080/v3/api-docs |
 | RabbitMQ management | http://localhost:15672 (scheduler / scheduler) |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 (admin / admin) |
