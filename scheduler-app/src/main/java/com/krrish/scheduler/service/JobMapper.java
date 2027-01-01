@@ -33,6 +33,7 @@ final class JobMapper {
         schedule.getTimezone(),
         schedule.getNextRunAt(),
         schedule.getMisfirePolicy(),
-        schedule.isEnabled());
+        schedule.isEnabled(),
+        schedule.getVersion());
   }
 }

@@ -5,6 +5,7 @@ import com.krrish.scheduler.entity.ScheduleType;
 import java.time.Instant;
 import java.util.UUID;
 
+/** {@code version} is what a client sends back in PUT /jobs/{id}/schedule. */
 public record ScheduleResponse(
     UUID id,
     ScheduleType type,
@@ -12,4 +13,5 @@ public record ScheduleResponse(
     String timezone,
     Instant nextRunAt,
     MisfirePolicy misfirePolicy,
-    boolean enabled) {}
+    boolean enabled,
+    long version) {}

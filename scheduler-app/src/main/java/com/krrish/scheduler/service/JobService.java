@@ -6,6 +6,7 @@ import com.krrish.scheduler.dto.JobResponse;
 import com.krrish.scheduler.dto.PageResponse;
 import com.krrish.scheduler.dto.ScheduleRequest;
 import com.krrish.scheduler.dto.UpdateJobRequest;
+import com.krrish.scheduler.dto.UpdateScheduleRequest;
 import com.krrish.scheduler.entity.Job;
 import com.krrish.scheduler.entity.MisfirePolicy;
 import com.krrish.scheduler.entity.Schedule;
@@ -80,7 +81,7 @@ public class JobService {
             valueOrDefault(request.maxAttempts(), defaults.maxAttempts()),
             valueOrDefault(request.timeoutSeconds(), defaults.timeoutSeconds()));
     Job saved = saveJob(job, name);
-    Schedule schedule = schedules.save(buildSchedule(saved.getId(), request.schedule()));
+    Schedule schedule = schedules.saveAndFlush(buildSchedule(saved.getId(), request.schedule()));
     return JobMapper.toResponse(saved, schedule);
   }
 
@@ -125,6 +126,22 @@ public class JobService {
         valueOrDefault(request.timeoutSeconds(), defaults.timeoutSeconds()));
     Job saved = flushUpdate(job, name, request.version());
     return JobMapper.toResponse(saved, firstSchedule(id));
+  }
+
+  /**
+   * Replaces the schedule of a job. The request carries the schedule's own version (see {@code
+   * schedule.version} in the job response); if it is no longer current, nothing is written and the
+   * caller gets a 409. The enabled flag is kept, so a paused job stays paused.
+   */
+  @Transactional
+  public JobResponse updateSchedule(UUID id, UpdateScheduleRequest request) {
+    Job job = findJob(id);
+    Schedule schedule = requireSchedule(id);
+    if (!schedule.getVersion().equals(request.version())) {
+      throw StaleJobVersionException.forSchedule(id, request.version());
+    }
+    schedule.redefineFrom(buildSchedule(id, request.schedule()));
+    return JobMapper.toResponse(job, flushSchedule(schedule, id, request.version()));
   }
 
   /**
@@ -182,6 +199,23 @@ public class JobService {
 
   private Schedule firstSchedule(UUID jobId) {
     return schedules.findByJobId(jobId).stream().findFirst().orElse(null);
+  }
+
+  private Schedule requireSchedule(UUID jobId) {
+    Schedule schedule = firstSchedule(jobId);
+    if (schedule == null) {
+      throw new IllegalStateException("job " + jobId + " has no schedule");
+    }
+    return schedule;
+  }
+
+  private Schedule flushSchedule(Schedule schedule, UUID jobId, long suppliedVersion) {
+    try {
+      return schedules.saveAndFlush(schedule);
+    } catch (OptimisticLockingFailureException e) {
+      // Someone saved between our version check and our flush: same outcome as a stale version.
+      throw StaleJobVersionException.forSchedule(jobId, suppliedVersion);
+    }
   }
 
   private JobResponse flushAndMap(Job job, Schedule schedule) {

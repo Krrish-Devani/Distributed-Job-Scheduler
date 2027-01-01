@@ -192,7 +192,8 @@ class JobControllerLifecycleTest {
             "UTC",
             NOW.plusSeconds(32_400),
             MisfirePolicy.RUN_ONCE,
-            enabled);
+            enabled,
+            0L);
     return new JobResponse(
         id, "daily-report", "http-call", Map.of(), enabled, 5, 300, 1L, NOW, NOW, schedule);
   }

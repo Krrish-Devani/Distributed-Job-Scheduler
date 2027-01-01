@@ -116,6 +116,22 @@ public class Schedule extends AuditedEntity {
   }
 
   /**
+   * Takes over the definition of another schedule: type, cron expression, time zone, misfire policy
+   * and next run. The id, the job, the enabled flag and the version stay as they are, so a change
+   * is an update of this row and the optimistic lock keeps protecting it.
+   */
+  public void redefineFrom(Schedule other) {
+    if (!jobId.equals(other.jobId)) {
+      throw new IllegalArgumentException("a schedule can only take over one of the same job");
+    }
+    this.type = other.type;
+    this.cronExpression = other.cronExpression;
+    this.timezone = other.timezone;
+    this.misfirePolicy = other.misfirePolicy;
+    this.nextRunAt = other.nextRunAt;
+  }
+
+  /**
    * Moves the next due time; null means nothing is left to run (for example a finished one-time).
    */
   public void rescheduleTo(Instant nextRunAt) {
