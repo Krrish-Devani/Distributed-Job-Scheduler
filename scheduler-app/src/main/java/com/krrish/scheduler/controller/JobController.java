@@ -4,6 +4,7 @@ import com.krrish.scheduler.dto.CreateJobRequest;
 import com.krrish.scheduler.dto.JobResponse;
 import com.krrish.scheduler.dto.PageResponse;
 import com.krrish.scheduler.dto.UpdateJobRequest;
+import com.krrish.scheduler.dto.UpdateScheduleRequest;
 import com.krrish.scheduler.service.JobService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -67,6 +68,13 @@ public class JobController {
   @PutMapping("/{id}")
   public JobResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateJobRequest request) {
     return jobService.update(id, request);
+  }
+
+  /** Replaces the schedule. 409 if {@code version} is no longer the schedule's current one. */
+  @PutMapping("/{id}/schedule")
+  public JobResponse updateSchedule(
+      @PathVariable UUID id, @Valid @RequestBody UpdateScheduleRequest request) {
+    return jobService.updateSchedule(id, request);
   }
 
   @PostMapping("/{id}/pause")

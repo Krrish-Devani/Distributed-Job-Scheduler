@@ -224,7 +224,8 @@ class JobControllerTest {
             "UTC",
             NOW.plusSeconds(32_400),
             MisfirePolicy.RUN_ONCE,
-            true);
+            true,
+            0L);
     return new JobResponse(
         id,
         name,
